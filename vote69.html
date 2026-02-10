@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Parallel Tally (2 Ballots)</title>
+<style>
+
+    :root{
+
+      --bg:#0b1220;
+
+      --card:#121b2e;
+
+      --text:#e5e7eb;
+
+      --muted:#9ca3af;
+
+      --btn:#1f2a44;
+
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+
+      --radius: 18px;
+
+      --gap: 10px;
+
+      /* theme (changes per ballot) */
+
+      --accent: #22c55e;
+
+      --accentBorder: rgba(34,197,94,.35);
+
+      --accentBg: rgba(34,197,94,.18);
+
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+
+      margin:0;
+
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans Thai", sans-serif;
+
+      background: radial-gradient(1200px 700px at 20% -10%, rgba(34,197,94,.15), transparent),
+
+                  radial-gradient(900px 600px at 120% 10%, rgba(59,130,246,.14), transparent),
+
+                  var(--bg);
+
+      color:var(--text);
+
+    }
+
+    header{
+
+      position: sticky; top:0; z-index:10;
+
+      padding: 14px 14px 10px;
+
+      background: rgba(11,18,32,.85);
+
+      backdrop-filter: blur(10px);
+
+      border-bottom: 1px solid rgba(255,255,255,.06);
+
+    }
+
+    .title{
+
+      display:flex; align-items:flex-start; justify-content:space-between;
+
+      gap:10px;
+
+    }
+
+    h1{ font-size: 16px; margin:0; letter-spacing:.2px; }
+
+    .sub{ font-size: 12px; color:var(--muted); margin-top:4px; }
+
+    .top-actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+
+    .seg{
+
+      display:flex; gap:6px;
+
+      padding: 6px;
+
+      border-radius: 999px;
+
+      background: rgba(255,255,255,.06);
+
+      border: 1px solid rgba(255,255,255,.08);
+
+    }
+
+    .seg button{
+
+      padding: 8px 10px;
+
+      border-radius: 999px;
+
+      box-shadow:none;
+
+      border:1px solid transparent;
+
+      background: transparent;
+
+      font-size: 13px;
+
+      color: var(--muted);
+
+    }
+
+    .seg button.active{
+
+      background: var(--accentBg);
+
+      border-color: var(--accentBorder);
+
+      color: var(--text);
+
+    }
+
+    button{
+
+      border:0; color:var(--text); background:var(--btn);
+
+      padding:10px 12px; border-radius: 14px;
+
+      box-shadow: 0 6px 18px rgba(0,0,0,.25);
+
+      font-size: 14px;
+
+      cursor:pointer;
+
+      -webkit-tap-highlight-color: transparent;
+
+    }
+
+    button:active{ transform: translateY(1px); }
+
+    .btn-ghost{ background: rgba(255,255,255,.06); box-shadow:none; border:1px solid rgba(255,255,255,.08); }
+
+    .btn-accent{ background: var(--accentBg); border:1px solid var(--accentBorder); }
+
+    .btn-danger{ background: rgba(239,68,68,.18); border:1px solid rgba(239,68,68,.35); }
+
+    .container{ padding: 12px 12px 110px; }
+
+    .meta{
+
+      display:flex; gap:10px; flex-wrap:wrap;
+
+      padding: 10px 12px;
+
+      background: rgba(255,255,255,.04);
+
+      border: 1px solid rgba(255,255,255,.08);
+
+      border-radius: var(--radius);
+
+    }
+
+    .pill{
+
+      font-size: 12px;
+
+      color: var(--muted);
+
+      padding: 8px 10px;
+
+      background: rgba(0,0,0,.18);
+
+      border: 1px solid rgba(255,255,255,.08);
+
+      border-radius: 999px;
+
+    }
+
+    .grid{
+
+      margin-top: 12px;
+
+      display:grid;
+
+      grid-template-columns: repeat(3, 1fr);
+
+      gap: var(--gap);
+
+    }
+
+    @media (min-width: 390px){ .grid{ grid-template-columns: repeat(4, 1fr); } }
+
+    @media (min-width: 480px){ .grid{ grid-template-columns: repeat(5, 1fr); } }
+
+    .tile{
+
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+
+      border: 1px solid rgba(255,255,255,.08);
+
+      border-radius: var(--radius);
+
+      padding: 12px 10px;
+
+      min-height: 86px;
+
+      display:flex; flex-direction:column; justify-content:space-between;
+
+      box-shadow: var(--shadow);
+
+      user-select:none;
+
+    }
+
+    .num{ font-size: 20px; font-weight: 750; letter-spacing:.3px; }
+
+    .party{ font-size: 11px; color: var(--muted); line-height:1.2; min-height: 28px; overflow:hidden; }
+
+    .party.hide{ display:none; min-height:0; }
+
+    .count{
+
+      margin-top:8px;
+
+      font-size: 16px;
+
+      font-weight: 700;
+
+      display:flex; align-items:center; justify-content:space-between;
+
+      gap:6px;
+
+    }
+
+    .count span{ color: var(--accent); }
+
+    .footer-bar{
+
+      position: fixed; left:0; right:0; bottom:0;
+
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+
+      background: rgba(11,18,32,.9);
+
+      backdrop-filter: blur(10px);
+
+      border-top: 1px solid rgba(255,255,255,.07);
+
+      display:flex; gap:8px; justify-content:space-between;
+
+    }
+
+    .footer-bar button{ flex:1; padding: 12px 10px; border-radius: 16px; }
+
+    .modal, .popup{
+
+      position: fixed; inset:0; z-index: 50;
+
+      display:none;
+
+      align-items:center; justify-content:center;
+
+      padding: 14px;
+
+      background: rgba(0,0,0,.55);
+
+      backdrop-filter: blur(6px);
+
+    }
+
+    .panel{
+
+      width: 100%;
+
+      max-width: 520px;
+
+      background: rgba(18,27,46,.98);
+
+      border: 1px solid rgba(255,255,255,.10);
+
+      border-radius: 22px;
+
+      box-shadow: var(--shadow);
+
+      overflow:hidden;
+
+    }
+
+    .panel-h{
+
+      padding: 14px 14px 10px;
+
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+
+      border-bottom: 1px solid rgba(255,255,255,.08);
+
+    }
+
+    .panel-h b{ font-size: 15px; }
+
+    .panel-b{ padding: 12px 14px 14px; }
+
+    label{ display:block; font-size: 12px; color:var(--muted); margin: 10px 0 6px; }
+
+    input, textarea, select{
+
+      width:100%;
+
+      background: rgba(0,0,0,.22);
+
+      border: 1px solid rgba(255,255,255,.10);
+
+      color: var(--text);
+
+      border-radius: 14px;
+
+      padding: 12px 12px;
+
+      font-size: 14px;
+
+      outline:none;
+
+    }
+
+    textarea{ min-height: 170px; resize: vertical; line-height:1.35; }
+
+    .row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+    .row > *{ flex:1; min-width: 140px; }
+
+    .hint{ font-size: 12px; color: var(--muted); margin-top: 6px; line-height:1.3; }
+
+    .panel-actions{
+
+      display:flex; gap:10px;
+
+      padding: 12px 14px 14px;
+
+      border-top: 1px solid rgba(255,255,255,.08);
+
+    }
+
+    .panel-actions button{ flex:1; }
+
+    .pop-card{
+
+      width: min(520px, 100%);
+
+      background: rgba(18,27,46,.98);
+
+      border: 1px solid rgba(255,255,255,.10);
+
+      border-radius: 26px;
+
+      box-shadow: var(--shadow);
+
+      padding: 18px 16px;
+
+      text-align:center;
+
+    }
+
+    .pop-num{ font-size: 56px; font-weight: 850; margin: 2px 0; }
+
+    .pop-party{ font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+    .pop-party.hide{ display:none; }
+
+    .pop-total{ margin-top: 10px; font-size: 16px; }
+
+    .pop-total b{ color: var(--accent); font-size: 20px; }
+
+    .pop-actions{ display:flex; gap:10px; margin-top: 14px; }
+
+    .pop-actions button{ flex:1; padding: 12px; border-radius: 18px; }
+
+    .summary-list{
+
+      margin-top:10px;
+
+      display:flex; flex-direction:column; gap:8px;
+
+      max-height: 55vh; overflow:auto;
+
+      padding-right: 2px;
+
+    }
+
+    .sum-item{
+
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+
+      padding: 10px 12px;
+
+      background: rgba(255,255,255,.04);
+
+      border: 1px solid rgba(255,255,255,.08);
+
+      border-radius: 16px;
+
+    }
+
+    .sum-left{ display:flex; flex-direction:column; gap:2px; }
+
+    .sum-left b{ font-size: 14px; }
+
+    .sum-left span{ font-size: 12px; color: var(--muted); }
+
+    .sum-right{ font-size: 16px; font-weight: 800; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+<div class="title">
+<div>
+<h1>🗳️ Parallel Tally (2 บัตร)</h1>
+<div class="sub" id="subTitle">—</div>
+</div>
+<div class="top-actions">
+<div class="seg" aria-label="Ballot switch">
+<button id="seg1">บัตร 1</button>
+<button id="seg2">บัตร 2</button>
+</div>
+<button class="btn-ghost" id="btnSettings">⚙️ ตั้งค่า</button>
+<button class="btn-ghost" id="btnSummary">📊 สรุป</button>
+</div>
+</div>
+</header>
+<div class="container">
+<div class="meta">
+<div class="pill">Ballot: <b id="metaBallot">-</b></div>
+<div class="pill">Numbers: <b id="metaMax">-</b></div>
+<div class="pill">Total counted: <b id="metaTotal">0</b></div>
+<div class="pill">Last action: <b id="metaLast">-</b></div>
+</div>
+<div class="grid" id="grid"></div>
+</div>
+<div class="footer-bar">
+<button class="btn-ghost" id="btnUndo">↩️ Undo</button>
+<button class="btn-danger" id="btnReset">🧹 Reset</button>
+<button class="btn-accent" id="btnExport">📋 Export</button>
+</div>
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal" aria-hidden="true">
+<div class="panel" role="dialog" aria-modal="true">
+<div class="panel-h">
+<b>⚙️ ตั้งค่า (2 บัตร)</b>
+<button class="btn-ghost" id="btnCloseSettings">✖</button>
+</div>
+<div class="panel-b">
+<div class="row">
+<div>
+<label>เลือกบัตรที่จะแก้ไข</label>
+<select id="editWhich">
+<option value="ballot1">บัตร 1 (เขียว)</option>
+<option value="ballot2">บัตร 2 (ชมพู)</option>
+</select>
+</div>
+<div>
+<label>Popup Auto-close (ms)</label>
+<input id="popupMs" type="number" min="200" max="5000" step="50" inputmode="numeric" />
+<div class="hint">เช่น 800 = ปิดเองไว</div>
+</div>
+</div>
+<div class="row">
+<div>
+<label>จำนวนหมายเลข (Max number)</label>
+<input id="maxNumber" type="number" min="1" max="200" inputmode="numeric" />
+</div>
+<div>
+<label>แสดงชื่อพรรค?</label>
+<select id="showNames">
+<option value="yes">Yes (แสดง)</option>
+<option value="no">No (ไม่แสดง)</option>
+</select>
+</div>
+</div>
+<label>รายการ “หมายเลข:ชื่อพรรค” (1 บรรทัดต่อ 1 หมายเลข)</label>
+<textarea id="partyMap" placeholder="ตัวอย่าง:
+
+46: ประชาชน
+
+47: ประชาไทย"></textarea>
+<div class="hint">
+
+          Format: <b>เลข:ชื่อพรรค</b> เช่น <b>46: ประชาชน</b><br/>
+
+          ใส่ไม่ครบทุกเลขก็ได้ • ถ้า “ไม่แสดงชื่อพรรค” ก็ไม่จำเป็นต้องกรอก
+</div>
+</div>
+<div class="panel-actions">
+<button class="btn-ghost" id="btnPreset1">Preset บัตร 1</button>
+<button class="btn-ghost" id="btnPreset2">Preset บัตร 2 (2569)</button>
+<button class="btn-accent" id="btnSaveSettings">บันทึก</button>
+</div>
+</div>
+</div>
+<!-- Popup -->
+<div class="popup" id="popup" aria-hidden="true">
+<div class="pop-card">
+<div class="pop-num" id="popNum">-</div>
+<div class="pop-party" id="popParty">-</div>
+<div class="pop-total">Total for this number: <b id="popTotal">0</b></div>
+<div class="pop-actions">
+<button class="btn-ghost" id="btnMinus">-1</button>
+<button class="btn-accent" id="btnClosePop">OK</button>
+</div>
+<div class="hint" style="margin-top:10px;">Tip: ใช้ -1 แก้กดพลาดได้ทันที</div>
+</div>
+</div>
+<!-- Summary Modal -->
+<div class="modal" id="summaryModal" aria-hidden="true">
+<div class="panel" role="dialog" aria-modal="true">
+<div class="panel-h">
+<b>📊 สรุปคะแนน (Summary)</b>
+<button class="btn-ghost" id="btnCloseSummary">✖</button>
+</div>
+<div class="panel-b">
+<div class="hint">เรียงจากคะแนนมาก → น้อย • Export เพื่อคัดลอกข้อความ</div>
+<div class="summary-list" id="summaryList"></div>
+</div>
+<div class="panel-actions">
+<button class="btn-ghost" id="btnExport2">📋 Export</button>
+<button class="btn-accent" id="btnCloseSummary2">ปิด</button>
+</div>
+</div>
+</div>
+<script>
+
+(() => {
+
+  const LS_KEY = "parallel_tally_2ballots_v1";
+
+  // ---- presets ----
+
+  function presetBallot1(){
+
+    return {
+
+      title: "บัตร 1 (เขียว) — 20 เบอร์ (ไม่แสดงชื่อพรรค)",
+
+      theme: { accent:"#22c55e", accentBorder:"rgba(34,197,94,.35)", accentBg:"rgba(34,197,94,.18)" },
+
+      maxNumber: 20,
+
+      showNames: false,
+
+      partyNames: {},
+
+      counts: {},
+
+      history: [],
+
+      lastAction: "-"
+
+    };
+
+  }
+
+  // NOTE: mapping below is editable in settings (ถ้าคุณอยากแก้คำสะกด/ชื่อบางพรรค)
+
+  function presetBallot2_2569(){
+
+    return {
+
+      title: "บัตร 2 (ชมพู) — 57 เบอร์ + ชื่อพรรค (ปี 2569)",
+
+      theme: { accent:"#ec4899", accentBorder:"rgba(236,72,153,.40)", accentBg:"rgba(236,72,153,.18)" },
+
+      maxNumber: 57,
+
+      showNames: true,
+
+      partyNames: {
+
+        "1":"ไทยทรัพย์",
+
+        "2":"เพื่อชาติไทย",
+
+        "3":"ใหม่",
+
+        "4":"มิติใหม่",
+
+        "5":"รวมใจไทย",
+
+        "6":"รวมไทสร้างชาติ",
+
+        "7":"พรรคพลัง",
+
+        "8":"ประชาธิปไตยใหม่",
+
+        "9":"เพื่อไทย",
+
+        "10":"ทางเลือกใหม่",
+
+        "11":"เศรษฐกิจ",
+
+        "12":"เสรีรวมไทย",
+
+        "13":"รวมพลังประชาชน",
+
+        "14":"ท้องที่ไทย",
+
+        "15":"อนาคตไทย",
+
+        "16":"พลังเพื่อไทย",
+
+        "17":"ไทยชนะ",
+
+        "18":"พลังสังคมใหม่",
+
+        "19":"สังคมประชาธิปไตยไทย",
+
+        "20":"พลังพึ่งตน",
+
+        "21":"ไทรวมพลัง",
+
+        "22":"ก้าวสาระ",
+
+        "23":"ปวงชนไทย",
+
+        "24":"วิชชี่ใหม่",
+
+        "25":"เพื่อชีวิตใหม่",
+
+        "26":"คลองไทย",
+
+        "27":"ประชาธิปัตย์",
+
+        "28":"ไทยก้าวหน้า",
+
+        "29":"ไทยภักดี",
+
+        "30":"แรงงานสร้างชาติ",
+
+        "31":"ประชากรไทย",
+
+        "32":"ครูไทยเพื่อประชาชน",
+
+        "33":"ประชาชาติ",
+
+        "34":"สร้างอนาคตไทย",
+
+        "35":"รักษ์ชาติ",
+
+        "36":"ไทยพร้อม",
+
+        "37":"ภูมิใจไทย",
+
+        "38":"พลังธรรมใหม่",
+
+        "39":"กรีน",
+
+        "40":"ไทยธรรม",
+
+        "41":"แผ่นดินธรรม",
+
+        "42":"กล้าธรรม",
+
+        "43":"พลังประชารัฐ",
+
+        "44":"โอกาสใหม่",
+
+        "45":"เป็นธรรม",
+
+        "46":"ประชาชน",
+
+        "47":"ประชาไทย",
+
+        "48":"ไทยสร้างไทย",
+
+        "49":"ไทยก้าวใหม่",
+
+        "50":"ประชาอาสาชาติ",
+
+        "51":"พร้อม",
+
+        "52":"เครือข่ายชาวนาแห่งประเทศไทย",
+
+        "53":"ไทยพิทักษ์ธรรม",
+
+        "54":"ความหวังใหม่",
+
+        "55":"ไทยรวมไทย",
+
+        "56":"เพื่อบ้านเมือง",
+
+        "57":"พลังไทรักษ์ชาติ"
+
+      },
+
+      counts: {},
+
+      history: [],
+
+      lastAction: "-"
+
+    };
+
+  }
+
+  function defaultState(){
+
+    return {
+
+      active: "ballot1",         // ballot1 | ballot2
+
+      popupMs: 900,
+
+      ballot1: presetBallot1(),
+
+      ballot2: presetBallot2_2569()
+
+    };
+
+  }
+
+  function loadState(){
+
+    try{
+
+      const raw = localStorage.getItem(LS_KEY);
+
+      if(!raw) return defaultState();
+
+      const obj = JSON.parse(raw);
+
+      // merge to be safe
+
+      return { ...defaultState(), ...obj };
+
+    }catch(e){
+
+      return defaultState();
+
+    }
+
+  }
+
+  let state = loadState();
+
+  let popupTimer = null;
+
+  let lastPressedNumber = null;
+
+  const els = {
+
+    subTitle: document.getElementById("subTitle"),
+
+    seg1: document.getElementById("seg1"),
+
+    seg2: document.getElementById("seg2"),
+
+    grid: document.getElementById("grid"),
+
+    metaBallot: document.getElementById("metaBallot"),
+
+    metaMax: document.getElementById("metaMax"),
+
+    metaTotal: document.getElementById("metaTotal"),
+
+    metaLast: document.getElementById("metaLast"),
+
+    btnSettings: document.getElementById("btnSettings"),
+
+    settingsModal: document.getElementById("settingsModal"),
+
+    btnCloseSettings: document.getElementById("btnCloseSettings"),
+
+    editWhich: document.getElementById("editWhich"),
+
+    popupMs: document.getElementById("popupMs"),
+
+    maxNumber: document.getElementById("maxNumber"),
+
+    showNames: document.getElementById("showNames"),
+
+    partyMap: document.getElementById("partyMap"),
+
+    btnSaveSettings: document.getElementById("btnSaveSettings"),
+
+    btnPreset1: document.getElementById("btnPreset1"),
+
+    btnPreset2: document.getElementById("btnPreset2"),
+
+    btnUndo: document.getElementById("btnUndo"),
+
+    btnReset: document.getElementById("btnReset"),
+
+    btnExport: document.getElementById("btnExport"),
+
+    popup: document.getElementById("popup"),
+
+    popNum: document.getElementById("popNum"),
+
+    popParty: document.getElementById("popParty"),
+
+    popTotal: document.getElementById("popTotal"),
+
+    btnMinus: document.getElementById("btnMinus"),
+
+    btnClosePop: document.getElementById("btnClosePop"),
+
+    btnSummary: document.getElementById("btnSummary"),
+
+    summaryModal: document.getElementById("summaryModal"),
+
+    summaryList: document.getElementById("summaryList"),
+
+    btnCloseSummary: document.getElementById("btnCloseSummary"),
+
+    btnCloseSummary2: document.getElementById("btnCloseSummary2"),
+
+    btnExport2: document.getElementById("btnExport2"),
+
+  };
+
+  function activeBallot(){
+
+    return state[state.active];
+
+  }
+
+  function saveState(){
+
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+
+  }
+
+  function applyTheme(){
+
+    const b = activeBallot();
+
+    document.documentElement.style.setProperty("--accent", b.theme.accent);
+
+    document.documentElement.style.setProperty("--accentBorder", b.theme.accentBorder);
+
+    document.documentElement.style.setProperty("--accentBg", b.theme.accentBg);
+
+  }
+
+  function ensureCounts(b){
+
+    for(let i=1;i<=b.maxNumber;i++){
+
+      const k = String(i);
+
+      if(typeof b.counts[k] !== "number") b.counts[k] = 0;
+
+    }
+
+    Object.keys(b.counts).forEach(k => {
+
+      const n = Number(k);
+
+      if(n > b.maxNumber) delete b.counts[k];
+
+    });
+
+  }
+
+  function totalAll(b){
+
+    return Object.values(b.counts).reduce((a,c)=>a+(c||0),0);
+
+  }
+
+  function partyLabel(b, num){
+
+    const name = b.partyNames[String(num)];
+
+    return name && name.trim() ? name.trim() : "(ยังไม่ตั้งชื่อ)";
+
+  }
+
+  function renderSeg(){
+
+    els.seg1.classList.toggle("active", state.active === "ballot1");
+
+    els.seg2.classList.toggle("active", state.active === "ballot2");
+
+  }
+
+  function render(){
+
+    const b = activeBallot();
+
+    applyTheme();
+
+    ensureCounts(b);
+
+    renderSeg();
+
+    els.subTitle.textContent = b.title;
+
+    els.metaBallot.textContent = state.active === "ballot1" ? "บัตร 1" : "บัตร 2";
+
+    els.metaMax.textContent = b.maxNumber;
+
+    els.metaTotal.textContent = totalAll(b);
+
+    els.metaLast.textContent = b.lastAction || "-";
+
+    // build grid
+
+    els.grid.innerHTML = "";
+
+    const frag = document.createDocumentFragment();
+
+    for(let i=1;i<=b.maxNumber;i++){
+
+      const k = String(i);
+
+      const tile = document.createElement("div");
+
+      tile.className = "tile";
+
+      tile.setAttribute("data-num", k);
+
+      const top = document.createElement("div");
+
+      const num = document.createElement("div");
+
+      num.className = "num";
+
+      num.textContent = k;
+
+      const party = document.createElement("div");
+
+      party.className = "party" + (b.showNames ? "" : " hide");
+
+      party.textContent = partyLabel(b, k);
+
+      top.appendChild(num);
+
+      top.appendChild(party);
+
+      const bottom = document.createElement("div");
+
+      bottom.className = "count";
+
+      bottom.innerHTML = `<div>Count</div><span>${b.counts[k] || 0}</span>`;
+
+      tile.appendChild(top);
+
+      tile.appendChild(bottom);
+
+      tile.addEventListener("click", () => increment(k, +1, true));
+
+      frag.appendChild(tile);
+
+    }
+
+    els.grid.appendChild(frag);
+
+    els.btnUndo.disabled = b.history.length === 0;
+
+    els.btnUndo.style.opacity = els.btnUndo.disabled ? 0.55 : 1;
+
+  }
+
+  function increment(numStr, delta, showPop){
+
+    const b = activeBallot();
+
+    ensureCounts(b);
+
+    const k = String(numStr);
+
+    b.counts[k] = Math.max(0, (b.counts[k] || 0) + delta);
+
+    b.history.push({ num:k, delta, ts: Date.now() });
+
+    b.lastAction = `${delta>0?"+":"-"}1 → ${k}`;
+
+    lastPressedNumber = k;
+
+    saveState();
+
+    render();
+
+    if(showPop){
+
+      showPopup(k);
+
+      try{ if (navigator.vibrate) navigator.vibrate(15); }catch(e){}
+
+    }
+
+  }
+
+  function undo(){
+
+    const b = activeBallot();
+
+    const last = b.history.pop();
+
+    if(!last) return;
+
+    const k = last.num;
+
+    b.counts[k] = Math.max(0, (b.counts[k] || 0) - last.delta);
+
+    b.lastAction = `Undo (${last.delta>0?"+":"-"}1) ← ${k}`;
+
+    saveState();
+
+    render();
+
+  }
+
+  function resetAll(){
+
+    const b = activeBallot();
+
+    if(!confirm(`Reset ทั้งหมดของ ${state.active==="ballot1"?"บัตร 1":"บัตร 2"} ?`)) return;
+
+    b.counts = {};
+
+    b.history = [];
+
+    b.lastAction = "Reset";
+
+    saveState();
+
+    render();
+
+  }
+
+  function parsePartyMap(text){
+
+    const out = {};
+
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+
+    for(const line of lines){
+
+      let m = line.match(/^(\d+)\s*[:\-]\s*(.+)$/);
+
+      if(!m) continue;
+
+      const n = Number(m[1]);
+
+      if(!Number.isFinite(n)) continue;
+
+      out[String(n)] = String(m[2]).trim();
+
+    }
+
+    return out;
+
+  }
+
+  function openSettings(){
+
+    els.popupMs.value = state.popupMs;
+
+    // default to edit the active ballot
+
+    els.editWhich.value = state.active;
+
+    loadSettingsFormFor(els.editWhich.value);
+
+    els.settingsModal.style.display = "flex";
+
+    els.settingsModal.setAttribute("aria-hidden","false");
+
+  }
+
+  function loadSettingsFormFor(which){
+
+    const b = state[which];
+
+    els.maxNumber.value = b.maxNumber;
+
+    els.showNames.value = b.showNames ? "yes" : "no";
+
+    const keys = Object.keys(b.partyNames).map(Number).sort((a,b)=>a-b);
+
+    els.partyMap.value = keys.map(k => `${k}: ${b.partyNames[String(k)]}`).join("\n");
+
+  }
+
+  function closeSettings(){
+
+    els.settingsModal.style.display = "none";
+
+    els.settingsModal.setAttribute("aria-hidden","true");
+
+  }
+
+  function saveSettings(){
+
+    const which = els.editWhich.value; // ballot1|ballot2
+
+    const b = state[which];
+
+    const popMs = Number(els.popupMs.value);
+
+    state.popupMs = (Number.isFinite(popMs) && popMs>=200 && popMs<=5000) ? Math.floor(popMs) : 900;
+
+    const maxN = Number(els.maxNumber.value);
+
+    b.maxNumber = (Number.isFinite(maxN) && maxN>=1 && maxN<=200) ? Math.floor(maxN) : b.maxNumber;
+
+    b.showNames = (els.showNames.value === "yes");
+
+    const map = parsePartyMap(els.partyMap.value);
+
+    const filtered = {};
+
+    for(const [k,v] of Object.entries(map)){
+
+      const n = Number(k);
+
+      if(n>=1 && n<=b.maxNumber) filtered[String(n)] = v;
+
+    }
+
+    b.partyNames = filtered;
+
+    ensureCounts(b);
+
+    saveState();
+
+    closeSettings();
+
+    render();
+
+  }
+
+  function setActive(which){
+
+    state.active = which;
+
+    saveState();
+
+    render();
+
+  }
+
+  function showPopup(numStr){
+
+    clearTimeout(popupTimer);
+
+    const b = activeBallot();
+
+    const k = String(numStr);
+
+    els.popNum.textContent = k;
+
+    els.popParty.textContent = partyLabel(b, k);
+
+    els.popTotal.textContent = b.counts[k] || 0;
+
+    // hide party line if ballot hides names
+
+    els.popParty.classList.toggle("hide", !b.showNames);
+
+    els.popup.style.display = "flex";
+
+    els.popup.setAttribute("aria-hidden","false");
+
+    popupTimer = setTimeout(() => closePopup(), state.popupMs || 900);
+
+  }
+
+  function closePopup(){
+
+    clearTimeout(popupTimer);
+
+    els.popup.style.display = "none";
+
+    els.popup.setAttribute("aria-hidden","true");
+
+  }
+
+  function exportText(){
+
+    const b = activeBallot();
+
+    const rows = [];
+
+    let grand = 0;
+
+    for(let i=1;i<=b.maxNumber;i++){
+
+      const k = String(i);
+
+      const c = b.counts[k] || 0;
+
+      if(c>0){
+
+        if(b.showNames){
+
+          rows.push(`${k}\t${partyLabel(b,k)}\t${c}`);
+
+        }else{
+
+          rows.push(`${k}\t${c}`);
+
+        }
+
+        grand += c;
+
+      }
+
+    }
+
+    const header =
+
+      `Parallel Tally Export\n` +
+
+      `Ballot: ${state.active==="ballot1"?"1":"2"}\n` +
+
+      `Title: ${b.title}\n` +
+
+      `Max: ${b.maxNumber}\n` +
+
+      `TotalCounted: ${grand}\n\n` +
+
+      (b.showNames ? `No\tParty\tCount\n` : `No\tCount\n`);
+
+    const body = rows.length ? rows.join("\n") : "(no votes yet)";
+
+    return header + body;
+
+  }
+
+  async function copyToClipboard(text){
+
+    try{
+
+      await navigator.clipboard.writeText(text);
+
+      alert("คัดลอกแล้ว ✅ (Copied to clipboard)");
+
+    }catch(e){
+
+      const ta = document.createElement("textarea");
+
+      ta.value = text;
+
+      document.body.appendChild(ta);
+
+      ta.select();
+
+      document.execCommand("copy");
+
+      document.body.removeChild(ta);
+
+      alert("คัดลอกแล้ว ✅ (Copied)");
+
+    }
+
+  }
+
+  function openSummary(){
+
+    const b = activeBallot();
+
+    const items = [];
+
+    for(let i=1;i<=b.maxNumber;i++){
+
+      const k = String(i);
+
+      items.push({ num:k, party: partyLabel(b,k), count: b.counts[k] || 0 });
+
+    }
+
+    items.sort((a,b)=> b.count - a.count || Number(a.num)-Number(b.num));
+
+    els.summaryList.innerHTML = "";
+
+    const frag = document.createDocumentFragment();
+
+    let shown = 0;
+
+    for(const it of items){
+
+      if(it.count === 0) continue;
+
+      shown++;
+
+      const div = document.createElement("div");
+
+      div.className = "sum-item";
+
+      div.innerHTML = `
+<div class="sum-left">
+<b>${it.num}${b.showNames ? " — " + escapeHtml(it.party) : ""}</b>
+<span>Number: ${it.num}</span>
+</div>
+<div class="sum-right">${it.count}</div>
+
+      `;
+
+      frag.appendChild(div);
+
+    }
+
+    if(shown === 0){
+
+      const empty = document.createElement("div");
+
+      empty.className = "hint";
+
+      empty.style.marginTop = "10px";
+
+      empty.textContent = "ยังไม่มีการนับคะแนน (No votes yet)";
+
+      els.summaryList.appendChild(empty);
+
+    }else{
+
+      els.summaryList.appendChild(frag);
+
+    }
+
+    els.summaryModal.style.display = "flex";
+
+    els.summaryModal.setAttribute("aria-hidden","false");
+
+  }
+
+  function closeSummary(){
+
+    els.summaryModal.style.display = "none";
+
+    els.summaryModal.setAttribute("aria-hidden","true");
+
+  }
+
+  function escapeHtml(s){
+
+    return String(s).replace(/[&<>"']/g, c => ({
+
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+    }[c]));
+
+  }
+
+  // ---- events ----
+
+  els.seg1.addEventListener("click", () => setActive("ballot1"));
+
+  els.seg2.addEventListener("click", () => setActive("ballot2"));
+
+  els.btnSettings.addEventListener("click", openSettings);
+
+  els.btnCloseSettings.addEventListener("click", closeSettings);
+
+  els.btnSaveSettings.addEventListener("click", saveSettings);
+
+  els.editWhich.addEventListener("change", () => loadSettingsFormFor(els.editWhich.value));
+
+  els.btnPreset1.addEventListener("click", () => {
+
+    state.ballot1 = presetBallot1();
+
+    saveState();
+
+    loadSettingsFormFor("ballot1");
+
+    if(state.active === "ballot1") render();
+
+    alert("โหลด Preset บัตร 1 (เขียว) แล้ว ✅");
+
+  });
+
+  els.btnPreset2.addEventListener("click", () => {
+
+    state.ballot2 = presetBallot2_2569();
+
+    saveState();
+
+    loadSettingsFormFor("ballot2");
+
+    if(state.active === "ballot2") render();
+
+    alert("โหลด Preset บัตร 2 (ชมพู 2569) แล้ว ✅");
+
+  });
+
+  els.btnUndo.addEventListener("click", undo);
+
+  els.btnReset.addEventListener("click", resetAll);
+
+  els.btnExport.addEventListener("click", async () => {
+
+    await copyToClipboard(exportText());
+
+  });
+
+  els.btnSummary.addEventListener("click", openSummary);
+
+  els.btnCloseSummary.addEventListener("click", closeSummary);
+
+  els.btnCloseSummary2.addEventListener("click", closeSummary);
+
+  els.btnExport2.addEventListener("click", async () => {
+
+    await copyToClipboard(exportText());
+
+  });
+
+  els.btnClosePop.addEventListener("click", closePopup);
+
+  els.popup.addEventListener("click", (e) => { if(e.target === els.popup) closePopup(); });
+
+  els.btnMinus.addEventListener("click", () => {
+
+    const b = activeBallot();
+
+    if(!lastPressedNumber) return;
+
+    increment(lastPressedNumber, -1, false);
+
+    els.popTotal.textContent = b.counts[lastPressedNumber] || 0;
+
+  });
+
+  // ---- init ----
+
+  // ensure both ballots have counts created
+
+  ensureCounts(state.ballot1);
+
+  ensureCounts(state.ballot2);
+
+  saveState();
+
+  render();
+
+})();
+</script>
+</body>
+</html>
+ 
